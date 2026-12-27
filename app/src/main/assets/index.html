@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hika</title>
+  <style>
+    body {
+      margin: 0;
+      background: #02060d;
+      color: #00e5ff;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas { position: absolute; top: 0; left: 0; z-index: 1; }
+    #ui {
+      position: absolute;
+      bottom: 28px;
+      z-index: 10;
+      text-align: center;
+      background: rgba(0, 14, 28, 0.8);
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 1px solid #00e5ff;
+      width: 90%;
+      max-width: 420px;
+    }
+    input {
+      width: 90%;
+      padding: 8px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #00e5ff;
+      background: #01060c;
+      color: #fff;
+    }
+    button {
+      background: #00e5ff;
+      color: #001020;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 4px;
+    }
+    #status { margin-top: 8px; font-size: 13px; color: #b8f5ff; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <canvas id="jarvis"></canvas>
+
+  <div id="ui">
+    <div><strong>HIKA // META QUEST 3S</strong></div>
+    <input type="password" id="apiKey" placeholder="Cole sua Gemini API Key" />
+    <br />
+    <button id="saveKeyBtn">Salvar Chave</button>
+    <button id="talkBtn">Falar com a Hika</button>
+    <div id="status">Pronta para iniciar.</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('jarvis');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('status');
+    const apiKeyInput = document.getElementById('apiKey');
+
+    apiKeyInput.value = localStorage.getItem('hika_api_key') || '';
+    document.getElementById('saveKeyBtn').onclick = () => {
+      localStorage.setItem('hika_api_key', apiKeyInput.value.trim());
+      statusEl.textContent = 'Chave salva no dispositivo.';
+    };
+
+    let isSpeaking = false;
+    let isListening = false;
+    let t = 0;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2 - 30;
+      const speed = isSpeaking ? 0.06 : (isListening ? 0.04 : 0.015);
+      t += speed;
+
+      const pulse = isSpeaking ? Math.sin(t * 6) * 14 : Math.sin(t * 2) * 5;
+      const mainColor = isSpeaking ? '#00e5ff' : (isListening ? '#00ffaa' : '#ffaa00');
+
+      // Anel externo
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 0.6);
+      ctx.strokeStyle = mainColor;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([24, 14]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 125 + pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Anel intermediário
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-t * 1.1);
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 92 + pulse * 0.6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Núcleo brilhante
+      const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, 62 + pulse);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.4, mainColor);
+      grad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 62 + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      requestAnimationFrame(draw);
+    }
+    draw();
+
+    function speak(text) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'pt-BR';
+      utter.onstart = () => {
+        isSpeaking = true;
+        statusEl.textContent = 'Hika: ' + text;
+      };
+      utter.onend = () => { isSpeaking = false; };
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function askGemini(prompt) {
+      const key = (localStorage.getItem('hika_api_key') || apiKeyInput.value).trim();
+      if (!key) {
+        statusEl.textContent = 'Cole e salve sua Gemini API Key primeiro.';
+        return;
+      }
+      statusEl.textContent = 'Hika está pensando...';
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: 'Você é Hika, uma IA holográfica inspirada no Jarvis rodando em um Meta Quest 3S. Responda sempre em português do Brasil, de forma curta e natural para ser falada em voz alta.' }]
+              },
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Não consegui responder agora.';
+        speak(reply);
+      } catch (err) {
+        statusEl.textContent = 'Erro de conexão com a IA.';
+      }
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    document.getElementById('talkBtn').onclick = () => {
+      if (!SpeechRecognition) {
+        statusEl.textContent = 'Microfone por voz não suportado aqui.';
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'pt-BR';
+      recognition.onstart = () => {
+        isListening = true;
+        statusEl.textContent = 'Ouvindo...';
+      };
+      recognition.onresult = (e) => {
+        isListening = false;
+        const text = e.results[0][0].transcript;
+        statusEl.textContent = 'Você: ' + text;
+        askGemini(text);
+      };
+      recognition.onerror = () => {
+        isListening = false;
+        statusEl.textContent = 'Não entendi, tente falar de novo.';
+      };
+      recognition.start();
+    };
+  </script>
+</body>
+</html>
