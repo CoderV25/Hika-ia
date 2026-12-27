@@ -2,204 +2,402 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>Hika</title>
   <style>
+    :root {
+      --bg: #050811;
+      --card: rgba(12, 22, 42, 0.78);
+      --border: rgba(0, 229, 255, 0.35);
+      --cyan: #00e5ff;
+      --red: #ff3b6b;
+      --text: #eaf6ff;
+      --muted: #8fb3cc;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      background: #02060d;
-      color: #00e5ff;
-      font-family: Arial, sans-serif;
-      overflow: hidden;
-      height: 100vh;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0b1936 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-align: center;
+    }
+
+    .status {
+      text-align: center;
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      min-height: 1.2em;
+    }
+
+    .key-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    input[type="password"] {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 16, 0.85);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background: var(--cyan);
+      color: #03131e;
+    }
+
+    .orb-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      margin: 24px 0;
     }
-    canvas { position: absolute; top: 0; left: 0; z-index: 1; }
-    #ui {
-      position: absolute;
-      bottom: 28px;
-      z-index: 10;
+
+    #micBtn {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2af4ff, #007ea7);
+      color: #02131d;
+      font-size: 1rem;
+      font-weight: 700;
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    #micBtn.recording {
+      background: radial-gradient(circle at 35% 35%, #ff7a98, var(--red));
+      color: #ffffff;
+      box-shadow: 0 0 36px rgba(255, 59, 107, 0.75);
+      transform: scale(1.06);
+    }
+
+    #micBtn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .response-box {
+      width: 100%;
+      max-width: 560px;
+      min-height: 110px;
+      max-height: 36vh;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      font-size: 0.98rem;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
       text-align: center;
-      background: rgba(0, 14, 28, 0.8);
-      padding: 14px 20px;
-      border-radius: 14px;
-      border: 1px solid #00e5ff;
-      width: 90%;
-      max-width: 420px;
     }
-    input {
-      width: 90%;
-      padding: 8px;
-      margin: 8px 0;
-      border-radius: 6px;
-      border: 1px solid #00e5ff;
-      background: #01060c;
-      color: #fff;
-    }
-    button {
-      background: #00e5ff;
-      color: #001020;
-      border: none;
-      padding: 10px 22px;
-      border-radius: 8px;
-      font-weight: bold;
-      cursor: pointer;
-      margin: 4px;
-    }
-    #status { margin-top: 8px; font-size: 13px; color: #b8f5ff; min-height: 18px; }
   </style>
 </head>
 <body>
-  <canvas id="jarvis"></canvas>
 
-  <div id="ui">
-    <div><strong>HIKA // META QUEST 3S</strong></div>
-    <input type="password" id="apiKey" placeholder="Cole sua Gemini API Key" />
-    <br />
-    <button id="saveKeyBtn">Salvar Chave</button>
-    <button id="talkBtn">Falar com a Hika</button>
-    <div id="status">Pronta para iniciar.</div>
+  <div class="card">
+    <h1>HIKA</h1>
+    <div id="status" class="status">Pronta para ouvir.</div>
+    <div class="key-row">
+      <input id="apiKeyInput" type="password" placeholder="Cole sua Gemini API Key" autocomplete="off" />
+      <button id="saveKeyBtn" class="btn-save">Salvar Chave</button>
+    </div>
+    <div id="keyMsg" class="hint"></div>
   </div>
 
+  <div class="orb-wrap">
+    <button id="micBtn">FALAR</button>
+    <div class="hint">Toque para gravar • Toque novamente para enviar</div>
+  </div>
+
+  <div id="response" class="card response-box">Toque em FALAR para conversar com a Hika.</div>
+
   <script>
-    const canvas = document.getElementById('jarvis');
-    const ctx = canvas.getContext('2d');
-    const statusEl = document.getElementById('status');
-    const apiKeyInput = document.getElementById('apiKey');
+    const STORAGE_KEY = "hika_gemini_api_key";
+    const MODEL = "gemini-2.5-flash";
 
-    apiKeyInput.value = localStorage.getItem('hika_api_key') || '';
-    document.getElementById('saveKeyBtn').onclick = () => {
-      localStorage.setItem('hika_api_key', apiKeyInput.value.trim());
-      statusEl.textContent = 'Chave salva no dispositivo.';
-    };
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const keyMsg = document.getElementById("keyMsg");
+    const statusEl = document.getElementById("status");
+    const micBtn = document.getElementById("micBtn");
+    const responseEl = document.getElementById("response");
 
-    let isSpeaking = false;
-    let isListening = false;
-    let t = 0;
+    let mediaRecorder = null;
+    let audioStream = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let activeMimeType = "audio/webm";
 
-    function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2 - 30;
-      const speed = isSpeaking ? 0.06 : (isListening ? 0.04 : 0.015);
-      t += speed;
-
-      const pulse = isSpeaking ? Math.sin(t * 6) * 14 : Math.sin(t * 2) * 5;
-      const mainColor = isSpeaking ? '#00e5ff' : (isListening ? '#00ffaa' : '#ffaa00');
-
-      // Anel externo
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(t * 0.6);
-      ctx.strokeStyle = mainColor;
-      ctx.lineWidth = 3;
-      ctx.setLineDash([24, 14]);
-      ctx.beginPath();
-      ctx.arc(0, 0, 125 + pulse, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      // Anel intermediário
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(-t * 1.1);
-      ctx.strokeStyle = '#00e5ff';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([12, 8]);
-      ctx.beginPath();
-      ctx.arc(0, 0, 92 + pulse * 0.6, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      // Núcleo brilhante
-      const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, 62 + pulse);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.4, mainColor);
-      grad.addColorStop(1, 'rgba(0, 229, 255, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 62 + pulse, 0, Math.PI * 2);
-      ctx.fill();
-
-      requestAnimationFrame(draw);
-    }
-    draw();
-
-    function speak(text) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'pt-BR';
-      utter.onstart = () => {
-        isSpeaking = true;
-        statusEl.textContent = 'Hika: ' + text;
-      };
-      utter.onend = () => { isSpeaking = false; };
-      window.speechSynthesis.speak(utter);
+    // Carrega chave salva anteriormente
+    const savedKey = localStorage.getItem(STORAGE_KEY) || "";
+    if (savedKey) {
+      apiKeyInput.value = savedKey;
+      keyMsg.textContent = "Chave carregada do dispositivo.";
     }
 
-    async function askGemini(prompt) {
-      const key = (localStorage.getItem('hika_api_key') || apiKeyInput.value).trim();
-      if (!key) {
-        statusEl.textContent = 'Cole e salve sua Gemini API Key primeiro.';
+    saveKeyBtn.addEventListener("click", () => {
+      const val = apiKeyInput.value.trim();
+      if (!val) {
+        keyMsg.textContent = "Digite ou cole uma chave válida.";
         return;
       }
-      statusEl.textContent = 'Hika está pensando...';
+      localStorage.setItem(STORAGE_KEY, val);
+      keyMsg.textContent = "Chave salva no dispositivo.";
+    });
+
+    function getApiKey() {
+      const val = apiKeyInput.value.trim() || localStorage.getItem(STORAGE_KEY) || "";
+      return val.trim();
+    }
+
+    function pickSupportedMimeType() {
+      const candidates = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+        "audio/ogg"
+      ];
+      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) {
+        return "";
+      }
+      for (const type of candidates) {
+        if (MediaRecorder.isTypeSupported(type)) {
+          return type;
+        }
+      }
+      return "";
+    }
+
+    function stopStreamTracks() {
+      if (audioStream) {
+        audioStream.getTracks().forEach((track) => track.stop());
+        audioStream = null;
+      }
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = String(reader.result || "");
+          const commaIndex = result.indexOf(",");
+          resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result);
+        };
+        reader.onerror = () => reject(new Error("Falha ao ler o áudio gravado."));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function speakText(text) {
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: {
-                parts: [{ text: 'Você é Hika, uma IA holográfica inspirada no Jarvis rodando em um Meta Quest 3S. Responda sempre em português do Brasil, de forma curta e natural para ser falada em voz alta.' }]
-              },
-              contents: [{ parts: [{ text: prompt }] }]
-            })
-          }
-        );
-        const data = await res.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Não consegui responder agora.';
-        speak(reply);
-      } catch (err) {
-        statusEl.textContent = 'Erro de conexão com a IA.';
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = "pt-BR";
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (e) {
+        // Ignora silenciosamente se o WebView não suportar síntese de voz
       }
     }
 
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    document.getElementById('talkBtn').onclick = () => {
-      if (!SpeechRecognition) {
-        statusEl.textContent = 'Microfone por voz não suportado aqui.';
+    async function sendAudioToGemini(audioBlob, mimeType) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        statusEl.textContent = "Cole e salve sua Gemini API Key primeiro.";
+        micBtn.disabled = false;
         return;
       }
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'pt-BR';
-      recognition.onstart = () => {
-        isListening = true;
-        statusEl.textContent = 'Ouvindo...';
-      };
-      recognition.onresult = (e) => {
-        isListening = false;
-        const text = e.results[0][0].transcript;
-        statusEl.textContent = 'Você: ' + text;
-        askGemini(text);
-      };
-      recognition.onerror = () => {
-        isListening = false;
-        statusEl.textContent = 'Não entendi, tente falar de novo.';
-      };
-      recognition.start();
-    };
+
+      statusEl.textContent = "Enviando áudio para a Hika...";
+      micBtn.disabled = true;
+
+      try {
+        const base64Audio = await blobToBase64(audioBlob);
+        const cleanMime = (mimeType || "audio/webm").split(";")[0];
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = {
+          system_instruction: {
+            parts: [{ text: "Você é a Hika, uma assistente virtual objetiva e amigável em português do Brasil. Responda de forma curta e natural, como em uma conversa falada." }]
+          },
+          contents: [
+            {
+              parts: [
+                {
+                  inline_data: {
+                    mime_type: cleanMime,
+                    data: base64Audio
+                  }
+                },
+                {
+                  text: "Ouça o áudio do usuário e responda diretamente em português."
+                }
+              ]
+            }
+          ]
+        };
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          const msg = data?.error?.message || `Erro HTTP ${res.status}`;
+          throw new Error(msg);
+        }
+
+        const reply =
+          data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("")
+            .trim() || "Não consegui entender o áudio.";
+
+        responseEl.textContent = reply;
+        statusEl.textContent = "Pronta para ouvir.";
+        speakText(reply);
+      } catch (err) {
+        responseEl.textContent = "Erro: " + (err?.message || "falha ao conectar com a API.");
+        statusEl.textContent = "Erro ao processar áudio.";
+      } finally {
+        micBtn.disabled = false;
+      }
+    }
+
+    async function startRecording() {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        statusEl.textContent = "Cole e salve sua Gemini API Key primeiro.";
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = "Este WebView não expõe getUserMedia.";
+        return;
+      }
+
+      try {
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+
+        const supported = pickSupportedMimeType();
+        const options = supported ? { mimeType: supported } : undefined;
+        mediaRecorder = options ? new MediaRecorder(audioStream, options) : new MediaRecorder(audioStream);
+        activeMimeType = mediaRecorder.mimeType || supported || "audio/webm";
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) {
+            audioChunks.push(event.data);
+          }
+        };
+
+        mediaRecorder.onstop = async () => {
+          stopStreamTracks();
+          const finalMime = activeMimeType;
+          const blob = new Blob(audioChunks, { type: finalMime });
+          audioChunks = [];
+
+          if (blob.size === 0) {
+            statusEl.textContent = "Nenhum áudio captado. Tente falar mais perto.";
+            return;
+          }
+          await sendAudioToGemini(blob, finalMime);
+        };
+
+        mediaRecorder.onerror = () => {
+          stopStreamTracks();
+          isRecording = false;
+          micBtn.classList.remove("recording");
+          micBtn.textContent = "FALAR";
+          statusEl.textContent = "Erro no gravador de áudio.";
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        micBtn.classList.add("recording");
+        micBtn.textContent = "ENVIAR";
+        statusEl.textContent = "Ouvindo... toque em ENVIAR ao terminar.";
+      } catch (err) {
+        stopStreamTracks();
+        isRecording = false;
+        micBtn.classList.remove("recording");
+        micBtn.textContent = "FALAR";
+        statusEl.textContent = "Permissão de microfone negada ou indisponível.";
+        responseEl.textContent = "Detalhe: " + (err?.message || err);
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && isRecording) {
+        isRecording = false;
+        micBtn.classList.remove("recording");
+        micBtn.textContent = "FALAR";
+        statusEl.textContent = "Finalizando gravação...";
+        try {
+          mediaRecorder.stop();
+        } catch (e) {
+          stopStreamTracks();
+          statusEl.textContent = "Erro ao parar a gravação.";
+        }
+      }
+    }
+
+    micBtn.addEventListener("click", () => {
+      if (isRecording) {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    });
   </script>
 </body>
 </html>
